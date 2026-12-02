@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Tempo de Consultas</title>
+<style>
+:root{color-scheme:dark;--bg:#10141c;--panel:#1a2230;--panel2:#222d3d;--text:#f3f6fb;--muted:#9eacbf;--accent:#72a7ff;--green:#48d597;--yellow:#f3c969;--red:#ff7777;--line:#334155}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#10141c,#172235);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:980px;margin:auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:22px}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(1.6rem,4vw,2.3rem);margin:4px 0}.sub{color:var(--muted);margin:0}.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.card{background:rgba(26,34,48,.94);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px #0002;margin-bottom:16px}
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;color:var(--muted);font-size:.85rem;margin-bottom:7px}.field input{width:100%;background:#111925;color:var(--text);border:1px solid #40516a;border-radius:10px;padding:12px;font:inherit}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{background:var(--panel2);padding:16px;border-radius:14px}.metric small{display:block;color:var(--muted);font-size:.78rem}.metric strong{display:block;font-size:clamp(1.35rem,4vw,2rem);font-variant-numeric:tabular-nums;margin-top:5px}
+.timer-card{text-align:center;padding:26px 20px}.status{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:5px 11px;font-size:.82rem;font-weight:800;background:#344256;color:#dce8f7}.status.good{background:#123d31;color:var(--green)}.status.warn{background:#493a18;color:var(--yellow)}.status.bad{background:#4a2429;color:var(--red)}
+.timer{font-size:clamp(3.3rem,12vw,6rem);font-weight:800;letter-spacing:-.055em;line-height:1.1;margin:15px 0 5px;font-variant-numeric:tabular-nums}.timer-note{color:var(--muted);margin-bottom:20px}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+button{border:0;border-radius:11px;padding:12px 18px;font:700 .95rem system-ui;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.1);transform:translateY(-1px)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}.primary{background:var(--accent);color:#071326}.success{background:var(--green);color:#062318}.secondary{background:#344256;color:var(--text)}.danger{background:#572d35;color:#ffdce0}.smallbtn{padding:9px 13px}
+.queue-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.queue-number{font-size:2.7rem;font-weight:800;font-variant-numeric:tabular-nums}.stepper{display:flex;gap:8px;align-items:center}.stepper button{width:42px;height:42px;padding:0;font-size:1.4rem}.stepper input{width:75px;text-align:center;background:#111925;color:var(--text);border:1px solid #40516a;border-radius:10px;padding:10px;font-size:1.1rem;font-weight:800}
+.progress{height:9px;background:#101925;border-radius:99px;overflow:hidden;margin-top:14px}.progress>div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}.section-title h2{font-size:1.1rem;margin:0}.muted{color:var(--muted);font-size:.88rem}
+.history{width:100%;border-collapse:collapse;font-size:.9rem}.history th,.history td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}.history th{color:var(--muted);font-weight:600}.history td:last-child,.history th:last-child{text-align:right}.empty{text-align:center;color:var(--muted);padding:22px}
+.notice{font-size:.85rem;color:var(--muted);margin:10px 0 0}.footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:22px}
+@media(max-width:650px){main{padding:20px 12px 36px}.top{align-items:flex-start;flex-direction:column}.setup{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:span 2}.card{padding:16px}.timer-card{padding:24px 12px}.history{font-size:.8rem}.history th,.history td{padding:8px 4px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="eyebrow">Ferramenta de consultório</div><h1>Controle de tempo de consultas</h1><p class="sub">Acompanhe cada atendimento e ajuste a fila em tempo real.</p></div>
+    <div class="clock" id="nowClock">--:--:--</div>
+  </header>
+
+  <section class="card">
+    <div class="section-title"><h2>Configuração da agenda</h2><span class="muted">Pode alterar durante os atendimentos</span></div>
+    <div class="setup">
+      <div class="field"><label for="endTime">Horário previsto para terminar</label><input id="endTime" type="time" value="18:00"></div>
+      <div class="field"><label for="initialPatients">Pacientes restantes na fila</label><input id="initialPatients" type="number" min="0" step="1" value="10"></div>
+    </div>
+    <p class="notice">O horário inicial é preenchido automaticamente com a hora atual. A previsão e o tempo por paciente são recalculados continuamente.</p>
+  </section>
+
+  <section class="card">
+    <div class="metrics">
+      <div class="metric"><small>Tempo disponível por paciente</small><strong id="perPatient">--:--</strong></div>
+      <div class="metric"><small>Tempo até o fim da agenda</small><strong id="remainingTime">--:--</strong></div>
+      <div class="metric"><small>Previsão de término</small><strong id="finishEstimate">--:--</strong></div>
+    </div>
+  </section>
+
+  <section class="card timer-card">
+    <div><span class="status" id="status">Aguardando início</span></div>
+    <div class="timer" id="patientTimer">00:00</div>
+    <div class="timer-note" id="patientLabel">Cronômetro do paciente atual</div>
+    <div class="actions">
+      <button class="primary" id="startBtn">Iniciar atendimento</button>
+      <button class="success" id="finishBtn" disabled>Finalizar paciente</button>
+      <button class="secondary" id="resetBtn">Zerar cronômetro</button>
+    </div>
+    <p class="notice" id="startedAt">O cronômetro começa quando você clicar em “Iniciar atendimento”.</p>
+  </section>
+
+  <section class="card">
+    <div class="section-title"><h2>Fila dinâmica</h2><span class="muted">Atualize quando chegarem pacientes</span></div>
+    <div class="queue-row">
+      <div><div class="muted">Pacientes aguardando atendimento</div><div class="queue-number" id="queueDisplay">10</div></div>
+      <div class="stepper">
+        <button class="secondary" id="minusBtn" aria-label="Retirar um paciente">−</button>
+        <input id="queueInput" type="number" min="0" step="1" value="10" aria-label="Número de pacientes restantes">
+        <button class="primary" id="plusBtn" aria-label="Adicionar um paciente">+</button>
+      </div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <p class="notice">Use +/− ou digite diretamente a quantidade. Ao finalizar uma consulta, a fila diminui automaticamente em 1.</p>
+  </section>
+
+  <section class="card">
+    <div class="section-title"><h2>Atendimentos concluídos</h2><button class="danger smallbtn" id="clearHistoryBtn">Limpar histórico</button></div>
+    <div class="metrics" style="margin-bottom:14px">
+      <div class="metric"><small>Concluídos</small><strong id="completedCount">0</strong></div>
+      <div class="metric"><small>Tempo médio</small><strong id="averageTime">--:--</strong></div>
+      <div class="metric"><small>Tempo total atendido</small><strong id="totalTime">00:00</strong></div>
+    </div>
+    <div style="overflow-x:auto"><table class="history"><thead><tr><th>#</th><th>Início</th><th>Fim</th><th>Duração</th></tr></thead><tbody id="historyBody"><tr><td colspan="4" class="empty">Nenhum atendimento concluído.</td></tr></tbody></table></div>
+  </section>
+  <div class="footer">Os dados permanecem nesta página enquanto ela estiver aberta. Mantenha a aba ativa para acompanhar o cronômetro.</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let queue = 10, completed = [], running = false, startedAt = null, elapsedBefore = 0, totalPatientsAtStart = 10;
+let ticker = null;
+
+function now(){ return Date.now(); }
+function fmt(sec, signed=false){
+  sec = Math.max(0, Math.floor(sec));
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  const pad=n=>String(n).padStart(2,'0');
+  return h>0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+function timeStr(d){return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+function currentElapsed(){return elapsedBefore+(running&&startedAt ? (now()-startedAt)/1000 : 0);}
+function secondsUntilEnd(){
+  const val=$('endTime').value;
+  if(!val) return null;
+  const [h,m]=val.split(':').map(Number), d=new Date();
+  const end=new Date(d); end.setHours(h,m,0,0);
+  if(end.getTime()<d.getTime()) end.setDate(end.getDate()+1);
+  return Math.max(0,(end-d)/1000);
+}
+function setQueue(n){
+  queue=Math.max(0,Math.floor(Number(n)||0));
+  $('queueInput').value=queue; $('initialPatients').value=queue;
+  render();
+}
+function render(){
+  const remain=secondsUntilEnd();
+  $('queueDisplay').textContent=queue;
+  $('minusBtn').disabled=queue===0;
+  $('perPatient').textContent=remain===null?'--:--':queue>0?fmt(remain/queue):'--:--';
+  $('remainingTime').textContent=remain===null?'--:--':fmt(remain);
+  $('finishEstimate').textContent=remain===null?'--:--':queue===0?timeStr(new Date()):timeStr(new Date(now()+remain*1000));
+  $('patientTimer').textContent=fmt(currentElapsed());
+  $('startBtn').disabled=running||queue===0;
+  $('finishBtn').disabled=!running;
+  $('startBtn').textContent=running?'Atendimento em andamento':'Iniciar atendimento';
+  $('patientLabel').textContent=queue===0?'Fila vazia':`Paciente atual • ${completed.length+1}º atendimento concluído será registrado`;
+  $('startedAt').textContent=running?`Atendimento iniciado às ${timeStr(new Date(startedAt))}.`:'O cronômetro começa quando você clicar em “Iniciar atendimento”.';
+  const ideal=remain!==null&&queue>0?remain/queue:null, elapsed=currentElapsed();
+  const status=$('status');
+  if(!running){status.textContent=queue===0?'Fila vazia':'Aguardando início';status.className='status';}
+  else if(ideal===null){status.textContent='Em andamento';status.className='status';}
+  else if(elapsed<=ideal*.85){status.textContent='Dentro do tempo';status.className='status good';}
+  else if(elapsed<=ideal){status.textContent='Atenção ao tempo';status.className='status warn';}
+  else {status.textContent='Acima do tempo médio';status.className='status bad';}
+  $('progressBar').style.width=totalPatientsAtStart?`${Math.min(100,completed.length/totalPatientsAtStart*100)}%`:'0%';
+  $('completedCount').textContent=completed.length;
+  const total=completed.reduce((a,x)=>a+x.duration,0);
+  $('totalTime').textContent=fmt(total);
+  $('averageTime').textContent=completed.length?fmt(total/completed.length):'--:--';
+  $('historyBody').innerHTML=completed.length?completed.slice().reverse().map((x,i)=>`<tr><td>${completed.length-i}</td><td>${x.start}</td><td>${x.end}</td><td>${fmt(x.duration)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nenhum atendimento concluído.</td></tr>';
+}
+$('startBtn').addEventListener('click',()=>{
+  if(running||queue===0)return;
+  running=true;startedAt=now();elapsedBefore=0;render();
+});
+$('finishBtn').addEventListener('click',()=>{
+  if(!running)return;
+  const end=now(), duration=currentElapsed();
+  completed.push({start:timeStr(new Date(startedAt)),end:timeStr(new Date(end)),duration});
+  running=false;startedAt=null;elapsedBefore=0;
+  setQueue(queue-1);
+});
+$('resetBtn').addEventListener('click',()=>{
+  running=false;startedAt=null;elapsedBefore=0;render();
+});
+$('plusBtn').addEventListener('click',()=>setQueue(queue+1));
+$('minusBtn').addEventListener('click',()=>setQueue(queue-1));
+$('queueInput').addEventListener('change',e=>setQueue(e.target.value));
+$('initialPatients').addEventListener('change',e=>{setQueue(e.target.value);totalPatientsAtStart=Math.max(1,queue+completed.length);});
+$('endTime').addEventListener('input',render);
+$('clearHistoryBtn').addEventListener('click',()=>{
+  if(confirm('Deseja apagar o histórico de atendimentos desta sessão?')){completed=[];totalPatientsAtStart=Math.max(1,queue);render();}
+});
+function tick(){
+  $('nowClock').textContent=new Date().toLocaleTimeString('pt-BR');
+  render();
+}
+totalPatientsAtStart=queue;
+tick();ticker=setInterval(tick,250);
+</script>
+</body>
+</html>
